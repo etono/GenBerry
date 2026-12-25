@@ -5,8 +5,9 @@
 ## Purpose
 
 GenBerry is a shell script which provide a minimal gentoo image for Raspberry Pi 0, 
-0W 1B, 2B, 3B, 3B+ and 4B in 32 or 64 bit version. You can see it as a
-bootable and usable stage4 image. The other boards have not been tested yet.
+0W 1B, 2B, 3B, 3B+, 4B and 5B in 32 or 64 bit version (the rPi 5 is only 
+available in 64 bit). You can see it as a bootable and usable stage4 image. 
+The other boards have not been tested yet.
 By default, you will have the latest kernel and stage3. 
 It can also use qemu in order to performs further installation and configuration 
 tasks.
@@ -31,7 +32,7 @@ requiring qemu which need a gentoo based system.
 
 * An internet connection
 * A crossdev environment to compile the kernel:
-    * aarch64-linux-gnu (rpi 3, 3+, 4)
+    * aarch64-linux-gnu (rpi 3, 3+, 4, 5)
     * armv7a-linux-gnueabihf (rPi 2, 3, 3+, 4)
     * armv6j-linux-gnueabihf (rpi 0, 0W, 1)
 * qemu static installed and packaged (optional: here you need a gentoo based system)
@@ -69,6 +70,11 @@ ones without any arguments
 ```bash
 sudo ./GenBerry
 ```
+* Create an image for rPi 5 (only available in 64 bit):
+```bash
+sudo ./GenBerry --build-image -b 5
+```
+This will generate a GenBerry_5-64.img file in the work dir.
 * Create an image for rPi 3B+ in 32 bit mode with f2fs and the kernel sources:
 ```bash
 sudo ./GenBerry --build-image -M 32 -f f2fs -b 3P --add-kernel-src
@@ -112,6 +118,7 @@ far from perfect ;) )
 * https://wiki.gentoo.org/wiki/Raspberry_Pi
 * https://wiki.gentoo.org/wiki/Raspberry_Pi_3_64_bit_Install
 * https://wiki.gentoo.org/wiki/Raspberry_Pi4_64_Bit_Install
+* https://wiki.gentoo.org/wiki/How_to_install_Gentoo_on_Raspberry_Pi_5
 * https://www.raspberrypi.org/documentation/linux/kernel/building.md
 * https://www.raspberrypi.org/documentation/configuration/config-txt/boot.md
 * https://www.framboise314.fr/le-port-serie-du-raspberry-pi-3-pas-simple/

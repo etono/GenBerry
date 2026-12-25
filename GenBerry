@@ -579,9 +579,14 @@ function install_firmware #{{{
     fi
     echo -ne "\t- Install broadcom driver: "
     [[ $MODE -eq 32 ]] && BRD_DIR="" || BRD_DIR="broadcom/"
-    cp "$WORK_DIR/"{"linux/arch/$MYARCH/boot/dts/${BRD_DIR}$BRCM_FILE","$ROOT/boot"} \
-                >> "$LOG" 2>&1
-    printResult $? "Installing brcm drivers failed !"
+    # BRCM_FILE is a single name on most boards and an array on boards which
+    # need several device tree files (the firmware picks the one it needs)
+    for FILE in "${BRCM_FILE[@]}"; do
+        cp "$WORK_DIR/linux/arch/$MYARCH/boot/dts/${BRD_DIR}$FILE" \
+                "$WORK_DIR/$ROOT/boot" >> "$LOG" 2>&1 ||
+            printResult 1 "Installing $FILE failed !"
+    done
+    printResult 0
 } #}}}
 
 function install_kernel #{{{
@@ -856,8 +861,9 @@ function tune #{{{
         printResult $? "Config file installing failed !"
     else
         [[ $MODE -eq 64 ]] && CONFIG_TXT_CONTENT="${CONFIG_TXT_CONTENT}\narm_64bit=1"
-        if [[ $RPI_VERSION = "0W" ]] || [[ $RPI_VERSION = "3" ]] || 
-            [[ $RPI_VERSION = "3P" ]] || [[ $RPI_VERSION = "4" ]]; then
+        if [[ $RPI_VERSION = "0W" ]] || [[ $RPI_VERSION = "3" ]] ||
+            [[ $RPI_VERSION = "3P" ]] || [[ $RPI_VERSION = "4" ]] ||
+            [[ $RPI_VERSION = "5" ]]; then
                 CONFIG_TXT_CONTENT="$CONFIG_TXT_CONTENT\ndtparam=krnbt=on"
         fi
         echo -e "$CONFIG_TXT_CONTENT" > "$WORK_DIR/$ROOT/boot/config.txt" 2>> "$LOG"
@@ -961,6 +967,7 @@ Option's list:
 \t\t\t3 for raspberryPi 3B
 \t\t\t3P for raspberryPi 3B+
 \t\t\t4 for raspberryPi 4B
+\t\t\t5 for raspberryPi 5
 \t\t\tActual value is $RPI_VERSION\n
 \t-m <dir>\tSet the mount point for the disk
 \t\t\tActual value is a temporary directory\n
@@ -982,7 +989,7 @@ Option's list:
 \t-C <file>\tUse your own config.txt file
 \t\t\tYou need to use the absolute path\n
 \t-M <size>\tMode: 32 or 64 bits
-\t\t\tThis apply only on rPi 3, 3P and 4
+\t\t\tThis apply only on rPi 3, 3P and 4 (the rPi 5 is 64 bits only)
 \t\t\tActual value: $MODE\n
 \t-F <file>\tUse your own fstab file.
 \t\t\tOnly for use in conjonction with the -T option.\n
