@@ -251,20 +251,22 @@ function setup_qemu #{{{
     if [[ "$MODE" -eq 64 ]]; then
         ARM_EXE_INTER="$ARM_EXE_INTER_64"
         EXE_INTER=/proc/sys/fs/binfmt_misc/aarch64
+        EMULATOR="qemu-aarch64"
     else
         ARM_EXE_INTER="$ARM_EXE_INTER_32"
         EXE_INTER=/proc/sys/fs/binfmt_misc/arm
+        EMULATOR="qemu-arm"
     fi
     if ! [[ -f "$EXE_INTER" ]]; then
         echo "$ARM_EXE_INTER" > /proc/sys/fs/binfmt_misc/register 2>> "$LOG" ||
         printResult 1 "Unable to register ARM executable interpreter in running kernel."
     fi
-    (
-        cd "$WORK_DIR/$ROOT" >> "$LOG" 2>&1 ||
-                printResult 1 "Unable to switch to $WORK_DIR/$ROOT."
-        ROOT=$PWD/ emerge --usepkgonly --oneshot --nodeps qemu >> "$LOG" 2>&1
-        printResult $? "Unable emerge qemu."
-    )
+    # The kernel looks for the interpreter inside the image, not on the host,
+    # so the emulator of the host is copied in it. It has to be statically
+    # linked: the image holds no library for the host architecture.
+    cp "$(which "$EMULATOR")" "$WORK_DIR/$ROOT/usr/bin/" >> "$LOG" 2>&1 ||
+        printResult 1 "Unable to copy $EMULATOR in the image."
+    printResult 0
 } #}}}
 
 function chroot_qemu #{{{
@@ -301,6 +303,10 @@ EOF
             printResult 1 "Unable to mount $dir."
     done
     printResult 0
+    # The emulator is of no use on the board, it is removed from the image
+    echo -ne "\t- Remove emulator: "
+    rm "$WORK_DIR/$ROOT/usr/bin/$EMULATOR" >> "$LOG" 2>&1
+    printResult $? "Unable to remove the emulator."
 } #}}}
 
 function get_firmwares #{{{

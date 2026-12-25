@@ -23,7 +23,7 @@ config.txt and filesystem type. You can also enable the
 the ![usb tethering](../../wiki/Networking#usb-tethering).
 
 You can use it with any Linux distribution, BSD or macOS X except for functions 
-requiring qemu which need a gentoo based system.
+requiring qemu which need a Linux system with binfmt_misc support.
 
 **Take a tour on the ![wiki](../../wiki) (always a wiP) for more specific documentation.**
 
@@ -35,7 +35,7 @@ requiring qemu which need a gentoo based system.
     * aarch64-linux-gnu (rpi 3, 3+, 4, 5)
     * armv7a-linux-gnueabihf (rPi 2, 3, 3+, 4)
     * armv6j-linux-gnueabihf (rpi 0, 0W, 1)
-* qemu static installed and packaged (optional: here you need a gentoo based system)
+* qemu static installed (optional: needed by the --use-qemu option)
 
 
 ## Installation
