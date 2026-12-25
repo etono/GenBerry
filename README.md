@@ -75,6 +75,11 @@ sudo ./GenBerry
 sudo ./GenBerry --build-image -b 5
 ```
 This will generate a GenBerry_5-64.img file in the current directory (or in the one given with the -o option).
+* Same, using the binary packages built by Gentoo (faster, only available for 64 bit boards):
+```bash
+sudo ./GenBerry --use-binpkgs --build-image -b 5
+```
+Packages which are not available as binary packages are built from source.
 * Create an image for rPi 3B+ in 32 bit mode with f2fs and the kernel sources:
 ```bash
 sudo ./GenBerry --build-image -M 32 -f f2fs -b 3P --add-kernel-src

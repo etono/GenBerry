@@ -26,6 +26,7 @@ USE_IMG=false
 USE_TARB=false
 USE_MY_PW=false
 USE_QEMU=false
+USE_BINPKGS=false
 NO_ETH=false
 NO_WLAN=false
 USE_SERIAL=false
@@ -105,6 +106,8 @@ function announce #{{{
         echo -e "* Template to build: \e[1;33m$TPL_FILE\e[0m"
     $USE_QEMU && 
         echo "* qemu will be used for building stuff locally."
+    $USE_BINPKGS && 
+        echo "* Gentoo's binary packages will be used."
     $USE_IMG && 
         echo -e "* Location of the image: \e[1;33m$OUT_DIR/$OUTPUT_FILE\e[0m"
     $USE_TARB && 
@@ -292,6 +295,7 @@ function chroot_qemu #{{{
     fi
     echo -ne "\t- Execute tasks in the chroot: "
     chroot "$WORK_DIR/$ROOT" >> "$LOG" 2>&1 << EOF
+    $([[ "$USE_BINPKGS" = true ]] && echo getuto)
     $(cat "$TPL_DIR/default")
     $(test -n "$USER_NAME" && echo "$USER_CMD")
     $(test -n "$TPL_FILE" && cat "$TPL_DIR/$TPL_FILE")
@@ -819,6 +823,10 @@ function firstRun_builder #{{{
     echo -ne "\t- Install firstRun script in /etc/local.d: "
     cp {"$CONFIG_DIR","$WORK_DIR/$ROOT/etc/local.d"}/firstRun.start 2>> "$LOG" ||
         printResult 1 "Failed to copy the content in the file"
+    if [[ "$USE_BINPKGS" = true ]]; then
+        sed -i "s|#Binpkg|getuto|" "$WORK_DIR/$ROOT/etc/local.d/firstRun.start" >> "$LOG" 2>&1 ||
+            printResult 1 "Failed to enable binary packages in firstRun.start"
+    fi
     if [[ -n "$USER_NAME" ]]; then
         USER_CMD="useradd -m -G $USER_GROUPS -s /bin/bash $USER_NAME"
         sed -i -E "s|#End|$USER_CMD\n#End|" "$WORK_DIR/$ROOT/etc/local.d/firstRun.start" 2>> "$LOG" ||
@@ -911,6 +919,10 @@ function tune #{{{
     if [[ "$USE_VC" = true ]]; then
         echo -e "VIDEO_CARDS=\"$VC\"" >> "$WORK_DIR/$ROOT/etc/portage/make.conf" 2>> "$LOG" ||
             printResult 0 "Fixing VIDEO_CARDS value failed !"
+    fi
+    if [[ "$USE_BINPKGS" = true ]]; then
+        echo -e "FEATURES=\"getbinpkg\"" >> "$WORK_DIR/$ROOT/etc/portage/make.conf" 2>> "$LOG" ||
+            printResult 1 "Enabling binary packages failed !"
     fi
     sed -E -i "s|^(CFLAGS.*)$|CFLAGS=\"$MCFLAGS\"\nMAKEOPTS=\"-j$NB_JOBS\"|" \
                         "$WORK_DIR/$ROOT/etc/portage/make.conf" >> "$LOG" 2>&1
@@ -1031,6 +1043,8 @@ Option's list:
 \t\t\t\tIt will directly be used to generate the hash.\n
 \t--use-qemu\t\tThis will setup a qemu enironment for chrotting and compiling packages.
 \t\t\t\tWhen enabled, the firstRun script is not used.\n
+\t--use-binpkgs\t\tUse the binary packages built by Gentoo instead of building them from
+\t\t\t\tsource (64 bits boards only, for the packages available there).\n
 "
 } #}}}
 
@@ -1165,6 +1179,7 @@ while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:o:w:T:u:-:" OPTION; do #{{{
                 set-root-pw ) USE_MY_PW=true ;;
                 enable-sshd ) SSH=true ;;
                 use-qemu ) USE_QEMU=true ;;
+                use-binpkgs ) USE_BINPKGS=true ;;
                 help ) show_help && exit 1 ;;
                 * ) show_help && exit 1 ;;
             esac;;
@@ -1195,6 +1210,11 @@ else
     [[ -z "$KERNEL_CONFIG" ]] && KERNEL_CONFIG="$KERNEL_CONFIG_32"
     [[ -z "$KERNEL_FILE" ]] && KERNEL_FILE="$KERNEL_FILE_32"
     MYARCH="arm"
+fi
+
+if [[ "$USE_BINPKGS" = true && $MODE -ne 64 ]]; then
+    echo "Gentoo provides no binary packages for 32 bits boards: --use-binpkgs is only usable in 64 bits mode."
+    exit 1
 fi
 
 if [[ "$USE_IMG" = true ]]; then
