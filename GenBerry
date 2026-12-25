@@ -324,6 +324,14 @@ function get_firmwares #{{{
     printResult 0
 } #}}}
 
+function get_stage3_flavour #{{{
+{
+    # The file giving the last stage 3 is a signed text file. The archive
+    # stands on the line giving it as <date directory>/<archive> <size>
+    grep -E "stage3-.*[.]tar[.](xz|bz2)" "$WORK_DIR/latest-stage3-$MYARCH.txt" |
+        cut -d " " -f 1 | head -n 1
+} #}}}
+
 function get_stage3 #{{{
 {
     local FLAVOUR
@@ -331,32 +339,34 @@ function get_stage3 #{{{
     local LOCAL
     local FILE_HASH
     echo -en "\t- Stage 3: "
-    REMOTE="$STAGE3_URL/$MYARCH/autobuilds/latest-stage3-$ARM_FLAVOUR.txt"
+    REMOTE="$STAGE3_URL/$MYARCH/autobuilds/latest-stage3-$ARM_FLAVOUR-openrc.txt"
     LOCAL="$WORK_DIR/latest-stage3-$MYARCH.txt"
-    [[ $(wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1) -eq 0 ]] || 
+    wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1 ||
         printResult 1 "Retrieving last flavour id failed !"
-    FLAVOUR=$(grep -v "^#" < "$WORK_DIR/latest-stage3-$MYARCH.txt" | cut -d " " -f 1)
-    REMOTE="$STAGE3_URL/$MYARCH/autobuilds/$FLAVOUR.DIGESTS.asc"
-    LOCAL="$WORK_DIR/${FLAVOUR#*/}.DIGESTS.asc"
-    [[ $(wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1) -eq 0 ]] || 
-        printResult 1 "Retrieving stage 3 signature failed !"
+    FLAVOUR=$(get_stage3_flavour)
+    [[ -n "$FLAVOUR" ]] ||
+        printResult 1 "No stage 3 found in $LOCAL."
+    REMOTE="$STAGE3_URL/$MYARCH/autobuilds/$FLAVOUR.DIGESTS"
+    LOCAL="$WORK_DIR/${FLAVOUR#*/}.DIGESTS"
+    wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1 ||
+        printResult 1 "Retrieving stage 3 digests failed !"
     LOCAL="$WORK_DIR/${FLAVOUR#*/}"
     REMOTE="$STAGE3_URL/$MYARCH/autobuilds/$FLAVOUR"
     if [[ -f "$LOCAL" ]]; then
         FILE_HASH=$(sha512sum "$LOCAL" | cut -d " " -f 1)
-        if [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS.asc") -eq 0 ]]; then
-            [[ $(wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1) -eq 0 ]] || 
+        if [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS") -eq 0 ]]; then
+            wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1 ||
                 printResult 1 "Retrieving stage 3 failed !"
             FILE_HASH=$(sha512sum "$LOCAL" | cut -d " " -f 1)
-            [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS.asc") -gt 0 ]] ||
+            [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS") -gt 0 ]] ||
                 printResult 1 "The file sha512sum don't match."
         fi
     else
         
-        [[ $(wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1) -eq 0 ]] || 
+        wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1 ||
             printResult 1 "Retrieving stage 3 failed !"
         FILE_HASH=$(sha512sum "$LOCAL" | cut -d " " -f 1)
-        [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS.asc") -gt 0 ]] ||
+        [[ $(grep -c "$FILE_HASH" < "$LOCAL.DIGESTS") -gt 0 ]] ||
             printResult 1 "The file sha512sum don't match."
     fi
     printResult 0
@@ -594,7 +604,7 @@ function populate #{{{
     echo "* Populate the root: "
     # stage 3
     echo -ne "\t- Install stage 3: "
-    FLAVOUR=$(grep -v "^#" < "$WORK_DIR/latest-stage3-$MYARCH.txt" | cut -d " " -f 1)
+    FLAVOUR=$(get_stage3_flavour)
     tar xpf "$WORK_DIR/${FLAVOUR#*/}" --xattrs-include='*.*' \
                     --numeric-owner -C "$WORK_DIR/$ROOT" >> "$LOG" 2>&1
     printResult $? "Extracting stage 3 failed !"
