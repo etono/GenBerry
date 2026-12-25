@@ -372,12 +372,29 @@ function get_stage3 #{{{
     printResult 0
 } #}}}
 
-function get_wifi_bt_fw #{{{
+function get_wifi_fw_direct #{{{
+{
+    # Boards defining FW_WIFI_SOURCES get their wifi firmware straight from
+    # FW_WIFI_URL: each source is stored under the name it will have on the
+    # card (the matching FW_WIFI_FILES entry), no Debian archive is needed
+    local REMOTE
+    local LOCAL
+    local INDEX
+    for INDEX in "${!FW_WIFI_SOURCES[@]}"; do
+        LOCAL="$WORK_DIR/${FW_WIFI_FILES[$INDEX]}"
+        REMOTE="$FW_WIFI_URL/${FW_WIFI_SOURCES[$INDEX]}"
+        if ! [[ -f "$LOCAL" ]]; then
+            [[ $(wget "$REMOTE" -O "$LOCAL" >> "$LOG" 2>&1) -eq 0 ]] ||
+                printResult 1 "Retrieving ${FW_WIFI_SOURCES[$INDEX]} failed !"
+        fi
+    done
+} #}}}
+
+function get_wifi_fw_deb #{{{
 {
     local REMOTE
     local LOCAL
     local TARGET
-    echo -en "\t- Wifi firmware: "
     LOCAL="$WORK_DIR/$FW_WIFI_ARCH_DEB_FILE"
     REMOTE="$FW_WIFI_ARCH_DEB_URL/$FW_WIFI_ARCH_DEB_FILE"
     if ! [[ -f "$LOCAL" ]]; then
@@ -414,6 +431,18 @@ function get_wifi_bt_fw #{{{
         tar xJf "$WORK_DIR/data.tar.xz" --strip-components 4 -C "$WORK_DIR" "$TARGET" \
                 2>> "$LOG" || printResult 1 "Extracting ${FW_WIFI_FILES[2]} failed !"
         rm "$WORK_DIR/data.tar.xz"
+    fi
+} #}}}
+
+function get_wifi_bt_fw #{{{
+{
+    local REMOTE
+    local LOCAL
+    echo -en "\t- Wifi firmware: "
+    if [[ -n "${FW_WIFI_SOURCES[0]}" ]]; then
+        get_wifi_fw_direct
+    else
+        get_wifi_fw_deb
     fi
     printResult 0
     echo -en "\t- Bluetooth firmware: "
