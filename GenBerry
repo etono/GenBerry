@@ -572,7 +572,8 @@ function install_kernel #{{{
     )
     KRN_RELEASE=$(cat "$WORK_DIR/linux/include/config/kernel.release")
     echo -ne "\t- Correct sources symbolic links in modules directory: "
-    rm "$WORK_DIR/$ROOT/lib/modules/$KRN_RELEASE"/{build,source} >> "$LOG" 2>&1 ||
+    # The kernel build does not always leave both links, a missing one is fine
+    rm -f "$WORK_DIR/$ROOT/lib/modules/$KRN_RELEASE"/{build,source} >> "$LOG" 2>&1 ||
         printResult 1 "Removing symbolic links failed !"
     ln -s /usr/src/linux "$WORK_DIR/$ROOT/lib/modules/$KRN_RELEASE/build" >> "$LOG" 2>&1 ||
         printResult 1 "Unable to create build symbolic link !"
