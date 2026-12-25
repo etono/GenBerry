@@ -74,12 +74,12 @@ sudo ./GenBerry
 ```bash
 sudo ./GenBerry --build-image -b 5
 ```
-This will generate a GenBerry_5-64.img file in the work dir.
+This will generate a GenBerry_5-64.img file in the current directory (or in the one given with the -o option).
 * Create an image for rPi 3B+ in 32 bit mode with f2fs and the kernel sources:
 ```bash
 sudo ./GenBerry --build-image -M 32 -f f2fs -b 3P --add-kernel-src
 ```
-This will generate a GenBerry_3P-32.img file in the work dir. 
+This will generate a GenBerry_3P-32.img file in the current directory (or in the one given with the -o option). 
 * -M 32 means select 32 bit mode
 * -f f2fs means use f2fs as filesystem for the root partitions (instead of ext4)
 * -b 3P means build for raspberry Pi 3B+
