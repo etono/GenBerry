@@ -38,6 +38,9 @@ WP_TMP=""
 OUT_DIR=""
 ROOT_PW_HASH=""
 
+# The timezone of the environment, the config file has a variable of the same name
+ENV_TZ="${TZ-}"
+
 shopt -s extglob
 # shellcheck source=./Configs/GenBerry.cfg
 source "$CONFIG_DIR/GenBerry.cfg"
@@ -761,6 +764,31 @@ function fix_network #{{{
     )
 } #}}}
 
+function get_local_timezone #{{{
+{
+    # Print the timezone of the computer, return 1 when none can be found
+    local CANDIDATE
+    local CANDIDATES
+    CANDIDATES=()
+    if [[ -f /etc/timezone ]]; then
+        CANDIDATES+=("$(head -n 1 /etc/timezone 2> /dev/null)")
+    fi
+    if which timedatectl > /dev/null 2>&1; then
+        CANDIDATES+=("$(timedatectl show -p Timezone --value 2> /dev/null)")
+    fi
+    if [[ -L /etc/localtime ]]; then
+        CANDIDATES+=("$(readlink /etc/localtime 2> /dev/null | sed -E 's#^.*/zoneinfo/##')")
+    fi
+    [[ -n "$ENV_TZ" && "$ENV_TZ" != :* ]] && CANDIDATES+=("$ENV_TZ")
+    for CANDIDATE in "${CANDIDATES[@]}"; do
+        if [[ -n "$CANDIDATE" ]] && [[ -f "/usr/share/zoneinfo/$CANDIDATE" ]]; then
+            echo "$CANDIDATE"
+            return 0
+        fi
+    done
+    return 1
+} #}}}
+
 function fix_time #{{{
 {
     echo -ne "\t- Fix Time: "
@@ -775,6 +803,8 @@ function fix_time #{{{
         printResult $? "Enabling swclock service failed !"
     )
     echo -ne "\t- Fix Timezone: "
+    [[ -f "$WORK_DIR/$ROOT/usr/share/zoneinfo/$TZ" ]] ||
+        printResult 1 "Unknown timezone \"$TZ\"."
     echo "$TZ" > "$WORK_DIR/$ROOT/etc/timezone" 2>> "$LOG"
     (
         cd "$WORK_DIR/$ROOT" >> "$LOG" 2>&1 ||
@@ -1097,6 +1127,11 @@ function get_password #{{{
 LST_KRN_VERSION=$(git ls-remote "$KERNEL" | grep -v "pull\|patch" | grep head | 
             cut -d '/' -f 3 | grep "^rpi-[0-9].*y$" | sort -rV)
 KRN_VERSION=$(echo "$LST_KRN_VERSION" | head -n 1)
+
+# Use the timezone of the computer when the config file leaves it empty
+if [[ -z "$TZ" ]]; then
+    TZ=$(get_local_timezone) || TZ="UTC"
+fi
 
 while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:o:w:T:u:-:" OPTION; do #{{{
     case $OPTION in

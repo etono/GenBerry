@@ -55,7 +55,8 @@ it outside de `GenBerry` directory you will have to specify the Configs director
 ![here](./GenBerry#L13).
 
 You can use the ![config file](./Configs/GenBerry.cfg) to configure the script 
-or directly with CLI options.
+or directly with CLI options. When `TZ` is left empty in the config file, the
+timezone of the computer running the script is used.
 
 ### Options list
 
@@ -75,7 +76,7 @@ ones without any arguments. `./GenBerry -h` prints the same list.
 | `-k <lang>` | Keymap. Default: `fr` |
 | `-c <file>` | Use your own kernel configuration file (absolute path) |
 | `-H <hostname>` | Hostname. Default: `gibolin` |
-| `-t <timezone>` | Timezone. Default: `Europe/Paris` |
+| `-t <timezone>` | Timezone. Default: the timezone of the computer running the script |
 | `-f <filesystem>` | Root filesystem, `ext4` or `f2fs`. Default: `ext4` |
 | `-C <file>` | Use your own `config.txt` (absolute path) |
 | `-M <size>` | `32` or `64` bits, for the rPi 3, 3+ and 4 only (the rPi 5 is 64 bit only). Default: `64` |
