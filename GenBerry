@@ -764,6 +764,30 @@ function fix_network #{{{
     )
 } #}}}
 
+function get_local_keymap #{{{
+{
+    # Print the console keymap of the computer, return 1 when none can be found
+    local CANDIDATE
+    local CANDIDATES
+    CANDIDATES=()
+    if [[ -f /etc/conf.d/keymaps ]]; then
+        CANDIDATES+=("$(sed -nE 's/^[[:space:]]*keymap="?([^"]*)"?.*$/\1/p' /etc/conf.d/keymaps 2> /dev/null | head -n 1)")
+    fi
+    if [[ -f /etc/vconsole.conf ]]; then
+        CANDIDATES+=("$(sed -nE 's/^[[:space:]]*KEYMAP="?([^"]*)"?.*$/\1/p' /etc/vconsole.conf 2> /dev/null | head -n 1)")
+    fi
+    if which localectl > /dev/null 2>&1; then
+        CANDIDATES+=("$(localectl status 2> /dev/null | sed -nE 's/^[[:space:]]*VC Keymap:[[:space:]]*//p' | head -n 1)")
+    fi
+    for CANDIDATE in "${CANDIDATES[@]}"; do
+        if [[ -n "$CANDIDATE" ]]; then
+            echo "$CANDIDATE"
+            return 0
+        fi
+    done
+    return 1
+} #}}}
+
 function get_local_timezone #{{{
 {
     # Print the timezone of the computer, return 1 when none can be found
@@ -959,6 +983,9 @@ function tune #{{{
     printResult $? "Fixing CFLAGS and MAKEOPTS failed !"
 
     echo -ne "\t- Fix Keymap: "
+    KEYMAP_FILE=$(ls "$WORK_DIR/$ROOT"/usr/share/keymaps/*/*/"$KEYMAPS".map* 2>> "$LOG" | head -n 1)
+    [[ -n "$KEYMAP_FILE" ]] ||
+        printResult 1 "Unknown keymap \"$KEYMAPS\"."
     echo "keymap=\"$KEYMAPS\"" > "$WORK_DIR/$ROOT/etc/conf.d/keymaps" 2>> "$LOG"
     printResult $? "Fixing keymap failed !"
     echo -ne "\t- Fix Hostname: "
@@ -1131,6 +1158,10 @@ KRN_VERSION=$(echo "$LST_KRN_VERSION" | head -n 1)
 # Use the timezone of the computer when the config file leaves it empty
 if [[ -z "$TZ" ]]; then
     TZ=$(get_local_timezone) || TZ="UTC"
+fi
+# Use the keymap of the computer when the config file leaves it empty
+if [[ -z "$KEYMAPS" ]]; then
+    KEYMAPS=$(get_local_keymap) || KEYMAPS="us"
 fi
 
 while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:o:w:T:u:-:" OPTION; do #{{{

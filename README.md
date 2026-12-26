@@ -55,8 +55,8 @@ it outside de `GenBerry` directory you will have to specify the Configs director
 ![here](./GenBerry#L13).
 
 You can use the ![config file](./Configs/GenBerry.cfg) to configure the script 
-or directly with CLI options. When `TZ` is left empty in the config file, the
-timezone of the computer running the script is used.
+or directly with CLI options. When `TZ` or `KEYMAPS` are left empty in the config
+file, the timezone and the keymap of the computer running the script are used.
 
 ### Options list
 
@@ -73,7 +73,7 @@ ones without any arguments. `./GenBerry -h` prints the same list.
 | `-o <dir>` | Where the image or the tarball is stored. Default: the directory the script is run from |
 | `-B <branch>` | Kernel branch from the rPi kernel repository. Default: the latest official branch |
 | `-d <device>` | Device to install on. Default: `/dev/mmcblk0` |
-| `-k <lang>` | Keymap. Default: `fr` |
+| `-k <lang>` | Keymap. Default: the keymap of the computer running the script |
 | `-c <file>` | Use your own kernel configuration file (absolute path) |
 | `-H <hostname>` | Hostname. Default: `gibolin` |
 | `-t <timezone>` | Timezone. Default: the timezone of the computer running the script |
