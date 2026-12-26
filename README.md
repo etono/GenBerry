@@ -12,20 +12,20 @@ By default, you will have the latest kernel and stage3.
 It can also use qemu in order to performs further installation and configuration 
 tasks.
 
-You can install the system directly on a ![device](../../wiki/Several-ways-to-build-the-system#use-a-device) 
-or build an ![image](../../wiki/Several-ways-to-build-the-system#create-an-image-to-burn) 
-to put on several card or build a ![tarball](../../wiki/Several-ways-to-build-the-system#create-a-tarball) 
+You can install the system directly on a ![device](https://github.com/dervishe-/GenBerry/wiki/Several-ways-to-build-the-system#use-a-device) 
+or build an ![image](https://github.com/dervishe-/GenBerry/wiki/Several-ways-to-build-the-system#create-an-image-to-burn) 
+to put on several card or build a ![tarball](https://github.com/dervishe-/GenBerry/wiki/Several-ways-to-build-the-system#create-a-tarball) 
 to share on a network.
 
 You can customize it with hostname, keyboard layout, timezone, kernel config, 
 config.txt and filesystem type. You can also enable the 
-![serial console](../../wiki/Networking#serial-console) communications or 
-the ![usb tethering](../../wiki/Networking#usb-tethering).
+![serial console](https://github.com/dervishe-/GenBerry/wiki/Networking#serial-console) communications or 
+the ![usb tethering](https://github.com/dervishe-/GenBerry/wiki/Networking#usb-tethering).
 
 You can use it with any Linux distribution, BSD or macOS X except for functions 
 requiring qemu which need a Linux system with binfmt_misc support.
 
-**Take a tour on the ![wiki](../../wiki) (always a wiP) for more specific documentation.**
+**Take a tour on the ![wiki](https://github.com/dervishe-/GenBerry/wiki) (always a wiP) for more specific documentation.**
 
 
 ## Requirements
