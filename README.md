@@ -59,10 +59,46 @@ or directly with CLI options.
 
 ### Options list
 
-There are two types of options, the short ones which take an argument and the long 
-ones without any arguments
-* ![Short options](../../wiki/Options#short-options)
-* ![Long options](../../wiki/Options#long-options)
+There are two types of options, the short ones which take an argument and the long
+ones without any arguments. `./GenBerry -h` prints the same list.
+
+#### Short options
+
+| Option | Description |
+| --- | --- |
+| `-h` | Display this help message |
+| `-b <type>` | Board type: `0`, `0W`, `1`, `2`, `3`, `3P`, `4` or `5` (the rPi 5 is 64 bit only). Default: `4` |
+| `-m <dir>` | Working directory for the downloads, the kernel build and the assembled system. Default: a temporary directory |
+| `-o <dir>` | Where the image or the tarball is stored. Default: the directory the script is run from |
+| `-B <branch>` | Kernel branch from the rPi kernel repository. Default: the latest official branch |
+| `-d <device>` | Device to install on. Default: `/dev/mmcblk0` |
+| `-k <lang>` | Keymap. Default: `fr` |
+| `-c <file>` | Use your own kernel configuration file (absolute path) |
+| `-H <hostname>` | Hostname. Default: `gibolin` |
+| `-t <timezone>` | Timezone. Default: `Europe/Paris` |
+| `-f <filesystem>` | Root filesystem, `ext4` or `f2fs`. Default: `ext4` |
+| `-C <file>` | Use your own `config.txt` (absolute path) |
+| `-M <size>` | `32` or `64` bits, for the rPi 3, 3+ and 4 only (the rPi 5 is 64 bit only). Default: `64` |
+| `-F <file>` | Use your own `fstab` file, for use with `--build-tarball` |
+| `-T <template>` | Build a specific machine from a template: `octoprint`, `pidp11`, `pidp8i` |
+| `-u <username>` | Create a user; you will be asked for the password |
+| `-w <file>` | Use your own `wpa_supplicant.conf` (absolute path) |
+
+#### Long options
+
+| Option | Description |
+| --- | --- |
+| `--add-kernel-src` | Copy the kernel sources on the card (runs `make distclean` on the sources) |
+| `--no-portage` | Do not copy the portage tree |
+| `--build-image` | Build an image instead of writing directly on the media |
+| `--build-tarball` | Build a tarball instead of writing directly on the media; give a valid `fstab` with `-F` |
+| `--enable-serial` | Enable serial communications (may disable bluetooth on some boards) |
+| `--enable-usb-tether` | Enable usb tethering |
+| `--enable-sshd` | Enable sshd service with root login allowed |
+| `--set-root-pw` | Choose your root password (asked, not stored in clear) |
+| `--use-qemu` | Set up a qemu environment to install packages during the build; the firstRun script is then not used |
+| `--use-binpkgs` | Use the binary packages built by Gentoo instead of building them from source (64 bit boards only) |
+| `--help` | Display this help message |
 
 ### Examples
 

@@ -996,7 +996,7 @@ Option's list:
 \t\t\t4 for raspberryPi 4B
 \t\t\t5 for raspberryPi 5
 \t\t\tActual value is $RPI_VERSION\n
-\t-m <dir>\tSet the mount point for the disk
+\t-m <dir>\tWorking directory for the downloads and the build
 \t\t\tActual value is a temporary directory\n
 \t-o <dir>\tDirectory where the image (or the tarball) is stored
 \t\t\tActual value is the directory you run this script from\n
@@ -1021,11 +1021,13 @@ Option's list:
 \t\t\tThis apply only on rPi 3, 3P and 4 (the rPi 5 is 64 bits only)
 \t\t\tActual value: $MODE\n
 \t-F <file>\tUse your own fstab file.
-\t\t\tOnly for use in conjonction with the -T option.\n
+\t\t\tOnly for use in conjonction with the --build-tarball option.\n
 \t-T <template>\tUse a template to build a specific machine.
 \t\t\tListe: $LS_TPL.\n
 \t-u <username>\tCreate a users with the specified username.
 \t\t\tYou will be asked for the password.\n
+\t-w <file>\tUse your own wpa_supplicant.conf\n
+\t\t\tYou need to use the absolute path\n
 \t--add-kernel-src\tCopy the kernel sources on the card,
 \t\t\t\tBeware that this will run make distclean on the actual sources.
 \t\t\t\tActual value is \"$MOVE_KRN_SRC\"\n
