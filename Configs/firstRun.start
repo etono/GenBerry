@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 locale-gen
+env-update
 echo "media-libs/raspberrypi-userland-bin raspberrypi-videocore-bin" >> /etc/portage/package.license
 [[ $(ls /sys/class/net/eth0 2> /dev/null) ]] && busybox udhcpc -i eth0
 if [[ $(ping -c 3 1.1.1.1) ]]; then # via usb0 or eth0

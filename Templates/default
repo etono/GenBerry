@@ -1,4 +1,5 @@
 locale-gen
+env-update
 emerge --sync
 emerge -uD --newuse @world
 echo "media-libs/raspberrypi-userland-bin raspberrypi-videocore-bin" >> /etc/portage/package.license

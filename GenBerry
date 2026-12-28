@@ -37,6 +37,7 @@ DEL_WP=false
 WP_TMP=""
 OUT_DIR=""
 ROOT_PW_HASH=""
+SYSTEM_LANG_AUTO=false
 
 # The timezone of the environment, the config file has a variable of the same name
 ENV_TZ="${TZ-}"
@@ -124,6 +125,7 @@ function announce #{{{
     echo -e "* Hostname: \e[1;33m$HN\e[0m"
     echo -e "* Timezone: \e[1;33m$TZ\e[0m"
     echo -e "* Keymaps: \e[1;33m$KEYMAPS\e[0m"
+    echo -e "* System language: \e[1;33m$SYSTEM_LANG\e[0m"
     $ADD_PORTAGE && echo "* Last portage tree will be added"
     test -n "$WPA_SUPP_FILE" && echo -e "* wpa_supplicant.conf used: \e[1;33m$WPA_SUPP_FILE\e[0m"
     $USE_TETHER && 
@@ -764,6 +766,87 @@ function fix_network #{{{
     )
 } #}}}
 
+function normalize_locale #{{{
+{
+    # Print the canonical name of a locale, empty for an empty value
+    local VALUE
+    local BASE
+    local CODESET
+    local MODIFIER
+    VALUE="$1"
+    BASE="$VALUE"
+    CODESET=""
+    MODIFIER=""
+    [[ "$BASE" = *@* ]] && { MODIFIER="@${BASE#*@}"; BASE="${BASE%%@*}"; }
+    [[ "$BASE" = *.* ]] && { CODESET="${BASE#*.}"; BASE="${BASE%%.*}"; }
+    case "$BASE" in
+        C|POSIX) echo "C.UTF-8"; return 0 ;;
+        "") return 0 ;;
+    esac
+    if [[ -z "$CODESET" ]]; then
+        [[ -z "$MODIFIER" ]] && CODESET="UTF-8"
+    else
+        case "$(echo "$CODESET" | tr '[:upper:]' '[:lower:]')" in
+            utf8|utf-8) CODESET="UTF-8" ;;
+            *) CODESET=$(echo "$CODESET" | tr '[:lower:]' '[:upper:]') ;;
+        esac
+    fi
+    echo "$BASE${CODESET:+.$CODESET}$MODIFIER"
+} #}}}
+
+function locale_gen_line #{{{
+{
+    # Print the /etc/locale.gen line of a locale name. When the file of the
+    # supported locales is given it is used to find the charset of a name
+    # which only carries a modifier, like de_DE@euro
+    local NAME
+    local BASE
+    local CODESET
+    local MODIFIER
+    local LINE
+    NAME="$1"
+    [[ -z "$NAME" ]] && return 0
+    BASE="$NAME"
+    CODESET="UTF-8"
+    MODIFIER=""
+    [[ "$BASE" = *@* ]] && { MODIFIER="@${BASE#*@}"; BASE="${BASE%%@*}"; }
+    [[ "$BASE" = *.* ]] && { CODESET="${BASE#*.}"; BASE="${BASE%%.*}"; }
+    if [[ -n "$MODIFIER" ]] || [[ "$CODESET" != "UTF-8" ]]; then
+        LINE="$BASE$MODIFIER $CODESET"
+    else
+        LINE="$BASE.UTF-8 UTF-8"
+    fi
+    if [[ -n "$2" ]] && ! grep -qxF "$LINE" "$2" 2> /dev/null; then
+        LINE=$(grep -E "^$BASE$MODIFIER " "$2" 2> /dev/null | head -n 1)
+    fi
+    echo "$LINE"
+} #}}}
+
+function get_local_locale #{{{
+{
+    # Print the locale (LANG) of the computer, return 1 when none can be found
+    local CANDIDATE
+    local CANDIDATES
+    CANDIDATES=()
+    if [[ -f /etc/env.d/02locale ]]; then
+        CANDIDATES+=("$(sed -nE 's/^[[:space:]]*LANG="?([^"]*)"?.*$/\1/p' /etc/env.d/02locale 2> /dev/null | head -n 1)")
+    fi
+    if [[ -f /etc/locale.conf ]]; then
+        CANDIDATES+=("$(sed -nE 's/^[[:space:]]*LANG="?([^"]*)"?.*$/\1/p' /etc/locale.conf 2> /dev/null | head -n 1)")
+    fi
+    if which localectl > /dev/null 2>&1; then
+        CANDIDATES+=("$(localectl status 2> /dev/null | sed -nE 's/^[[:space:]]*System Locale:.*LANG=([^[:space:]]*).*$/\1/p' | head -n 1)")
+    fi
+    [[ -n "$LANG" ]] && CANDIDATES+=("$LANG")
+    for CANDIDATE in "${CANDIDATES[@]}"; do
+        if [[ -n "$CANDIDATE" ]]; then
+            normalize_locale "$CANDIDATE"
+            return 0
+        fi
+    done
+    return 1
+} #}}}
+
 function get_local_keymap #{{{
 {
     # Print the console keymap of the computer, return 1 when none can be found
@@ -911,9 +994,26 @@ function tune #{{{
     echo "" > "$WORK_DIR/$ROOT/etc/locale.gen" >> "$LOG" 2>&1 ||
         printResult 1 "Unable to clean locale.gen"
     for MY_LOCALE in "${LOCALES[@]}"; do
+        grep -qxF "$MY_LOCALE" "$WORK_DIR/$ROOT/usr/share/i18n/SUPPORTED" 2>> "$LOG" ||
+            printResult 1 "\"$MY_LOCALE\" is not a supported locale (see /usr/share/i18n/SUPPORTED)."
         echo "$MY_LOCALE" >> "$WORK_DIR/$ROOT/etc/locale.gen" 2>> "$LOG" ||
             printResult 1 "Unable to add locale values."
     done
+    LOCALE_LINE=$(locale_gen_line "$SYSTEM_LANG" "$WORK_DIR/$ROOT/usr/share/i18n/SUPPORTED")
+    if [[ -z "$LOCALE_LINE" ]]; then
+        [[ "$SYSTEM_LANG_AUTO" = true ]] ||
+            printResult 1 "Unknown locale \"$SYSTEM_LANG\"."
+        echo "WARNING: unknown locale \"$SYSTEM_LANG\", using C.UTF-8 instead."
+        SYSTEM_LANG="C.UTF-8"
+        LOCALE_LINE="C.UTF-8 UTF-8"
+    fi
+    for MY_LOCALE in "C.UTF-8 UTF-8" "$LOCALE_LINE"; do
+        grep -qxF "$MY_LOCALE" "$WORK_DIR/$ROOT/etc/locale.gen" ||
+            echo "$MY_LOCALE" >> "$WORK_DIR/$ROOT/etc/locale.gen" 2>> "$LOG" ||
+            printResult 1 "Unable to add locale values."
+    done
+    echo "LANG=\"$SYSTEM_LANG\"" > "$WORK_DIR/$ROOT/etc/env.d/02locale" 2>> "$LOG" ||
+        printResult 1 "Unable to set the system language."
     printResult 0 ""
     echo -ne "\t- Tune cmdline.txt: "
     if [[ "$USE_TARB" = true && "$USE_MY_FSTAB" = false ]]; then
@@ -1063,6 +1163,8 @@ Option's list:
 \t\t\tActual value is $CARD\n
 \t-k <lang>\tLang for the keymaps
 \t\t\tActual value is \"$KEYMAPS\"\n
+\t-L <locale>\tLanguage (LANG) of the generated system
+\t\t\tActual value is \"$SYSTEM_LANG\"\n
 \t-c <file>\tUse your own kernel config file
 \t\t\tYou need to use the absolute path\n
 \t-H <hostname>\tFix the hostname
@@ -1163,8 +1265,13 @@ fi
 if [[ -z "$KEYMAPS" ]]; then
     KEYMAPS=$(get_local_keymap) || KEYMAPS="us"
 fi
+# Use the language of the computer when the config file leaves it empty
+if [[ -z "$SYSTEM_LANG" ]]; then
+    SYSTEM_LANG=$(get_local_locale) || SYSTEM_LANG="C.UTF-8"
+    SYSTEM_LANG_AUTO=true
+fi
 
-while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:o:w:T:u:-:" OPTION; do #{{{
+while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:L:o:w:T:u:-:" OPTION; do #{{{
     case $OPTION in
         h ) show_help && exit 0 ;;
         b ) RPI_VERSION="$OPTARG"
@@ -1190,6 +1297,7 @@ while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:o:w:T:u:-:" OPTION; do #{{{
             fi
             CARD="$OPTARG" ;;
         k ) [[ -n "$OPTARG" ]] && KEYMAPS="$OPTARG" ;;
+        L ) [[ -n "$OPTARG" ]] && SYSTEM_LANG="$OPTARG" ;;
         c ) if ! [[ -f "$OPTARG" ]]; then
                 echo "$OPTARG is not a file."
                 exit 1

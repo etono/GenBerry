@@ -17,7 +17,7 @@ or build an ![image](https://github.com/dervishe-/GenBerry/wiki/Several-ways-to-
 to put on several card or build a ![tarball](https://github.com/dervishe-/GenBerry/wiki/Several-ways-to-build-the-system#create-a-tarball) 
 to share on a network.
 
-You can customize it with hostname, keyboard layout, timezone, kernel config, 
+You can customize it with hostname, keyboard layout, language, timezone, kernel config, 
 config.txt and filesystem type. You can also enable the 
 ![serial console](https://github.com/dervishe-/GenBerry/wiki/Networking#serial-console) communications or 
 the ![usb tethering](https://github.com/dervishe-/GenBerry/wiki/Networking#usb-tethering).
@@ -55,8 +55,9 @@ it outside de `GenBerry` directory you will have to specify the Configs director
 ![here](./GenBerry#L13).
 
 You can use the ![config file](./Configs/GenBerry.cfg) to configure the script 
-or directly with CLI options. When `TZ` or `KEYMAPS` are left empty in the config
-file, the timezone and the keymap of the computer running the script are used.
+or directly with CLI options. When `TZ`, `KEYMAPS` or `SYSTEM_LANG` are left empty in
+the config file, the timezone, the keymap and the language of the computer running
+the script are used.
 
 ### Options list
 
@@ -74,6 +75,7 @@ ones without any arguments. `./GenBerry -h` prints the same list.
 | `-B <branch>` | Kernel branch from the rPi kernel repository. Default: the latest official branch |
 | `-d <device>` | Device to install on. Default: `/dev/mmcblk0` |
 | `-k <lang>` | Keymap. Default: the keymap of the computer running the script |
+| `-L <locale>` | Language (LANG) of the generated system. Default: the language of the computer running the script |
 | `-c <file>` | Use your own kernel configuration file (absolute path) |
 | `-H <hostname>` | Hostname. Default: `gibolin` |
 | `-t <timezone>` | Timezone. Default: the timezone of the computer running the script |
