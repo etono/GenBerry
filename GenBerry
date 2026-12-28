@@ -496,6 +496,13 @@ function get_portage #{{{
     printResult 0
 } #}}}
 
+function get_kernel_versions #{{{
+{
+    # Print the kernel branches of the rPi kernel repository, newest first
+    git ls-remote --heads "$KERNEL" | cut -d "/" -f 3 |
+        grep "^rpi-[0-9].*y$" | sort -rV
+} #}}}
+
 function get_kernel #{{{
 {
     echo -en "\t- Kernel: "
@@ -1252,10 +1259,10 @@ function get_password #{{{
     printResult 0
 } #}}}
 
-# Retrieve the last kernel version
-LST_KRN_VERSION=$(git ls-remote "$KERNEL" | grep -v "pull\|patch" | grep head | 
-            cut -d '/' -f 3 | grep "^rpi-[0-9].*y$" | sort -rV)
-KRN_VERSION=$(echo "$LST_KRN_VERSION" | head -n 1)
+# The kernel branches are queried only when they are needed (the -B option
+# or the default kernel version), so showing the help does not need network
+LST_KRN_VERSION=""
+KRN_VERSION=""
 
 # Use the timezone of the computer when the config file leaves it empty
 if [[ -z "$TZ" ]]; then
@@ -1285,7 +1292,8 @@ while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:L:o:w:T:u:-:" OPTION; do #{{{
                 exit 1
             fi
             OUT_DIR=$(readlink -f "$OPTARG") ;;
-        B ) if [[ -z "$OPTARG" ]] || 
+        B ) [[ -n "$LST_KRN_VERSION" ]] || LST_KRN_VERSION=$(get_kernel_versions)
+            if [[ -z "$OPTARG" ]] || 
                     ! echo "$LST_KRN_VERSION" | grep -q "$OPTARG"; then
                 echo "$OPTARG is not a valid branch."
                 exit 1
@@ -1362,6 +1370,14 @@ while getopts "hb:m:B:d:k:c:H:t:f:C:M:F:L:o:w:T:u:-:" OPTION; do #{{{
         * ) show_help && exit 1 ;;
     esac
 done #}}}
+
+# Retrieve the kernel branches now, unless -B already did
+[[ -n "$LST_KRN_VERSION" ]] || LST_KRN_VERSION=$(get_kernel_versions)
+[[ -n "$KRN_VERSION" ]] || KRN_VERSION=$(echo "$LST_KRN_VERSION" | head -n 1)
+if [[ -z "$KRN_VERSION" ]]; then
+    echo "Unable to get the kernel branches from $KERNEL."
+    exit 1
+fi
 
 # shellcheck disable=SC1091
 source "$CONFIG_DIR/rpi${RPI_VERSION}.conf"
